@@ -1,0 +1,28 @@
+# Night clock (from Flip clock): a screensaver step of its own, shown while an entity is on. Was a face of the clock (plugin API 0.14, docs/FIRMWARE_API.md "A screensaver"). The hours and
+# the minutes as two flip cards in the screen's largest digits, the date and the outside temperature under them. The
+# smallest screensaver: no pictures, no taps, and it works on every board, the CYD too. docs/MANIFEST.md, "savers".
+id: night_clock
+version: 0.1.0
+api: "0.14"
+icon: clock-outline
+maintainer: richie510
+license: MIT
+topics: [time]
+requires:
+  esphome: 2026.6.2
+boards: any
+flash_kb: 4
+
+savers:
+  # A step of its own: shown while the chosen entity (an input_boolean such as input_boolean.tab5_night_clock) is on.
+  # Put it first in the Screensaver card's order; when the entity is off, the next step (Photos) shows.
+  - id: night
+    name: saver_name
+    icon: clock-outline
+    step: own
+    memory: 1000
+    domains: [input_boolean, switch, binary_sensor]
+    when: { state: ["on"] }
+    example: saver_example
+    options:
+      - { id: seconds, kind: toggle, label: seconds, hint: seconds_hint, default: true }
