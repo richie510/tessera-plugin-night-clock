@@ -1,12 +1,23 @@
 {
-  "_meta": { "name": "Nederlands" },
+  "_meta": {
+    "name": "Nederlands"
+  },
   "screen": {},
   "app": {
     "name": "Nachtklok",
-    "summary": "Een schermbeveiliging met de tijd op twee klapkaarten, en de datum en de buitentemperatuur eronder.",
+    "summary": "Een eigen stap van de schermbeveiliging: een grote klok met de datum, zolang een gekozen entiteit aan staat. Klapkaarten, grote cijfers of vette segmentcijfers, in wit of rood.",
     "saver_name": "Nachtklok",
     "saver_example": "14:05 op twee klapkaarten, met vr 9 okt en 21° eronder",
-    "seconds": "Secondepunt",
-    "seconds_hint": "Een punt tussen de kaarten die elke seconde knippert."
+    "seconds": "Knipperende seconden",
+    "seconds_hint": "De punt tussen de klapkaarten, of de dubbele punt, knippert elke seconde.",
+    "style": "Klokstijl",
+    "style_hint": "Klapkaarten, gewone grote cijfers, of dikke segmentcijfers zoals op een wekker.",
+    "style_flip": "Klapklok",
+    "style_large": "Grote cijfers",
+    "style_bold": "Vette segmenten",
+    "color": "Kleur",
+    "color_hint": "Rood is 's nachts rustiger voor de ogen.",
+    "color_white": "Wit",
+    "color_red": "Rood"
   }
 }

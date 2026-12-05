@@ -1,12 +1,23 @@
 {
-  "_meta": { "name": "English" },
+  "_meta": {
+    "name": "English"
+  },
   "screen": {},
   "app": {
     "name": "Night clock",
-    "summary": "A screensaver step of its own: a flip clock with the date, shown while a chosen entity is on.",
+    "summary": "A screensaver step of its own: a large clock with the date, shown while a chosen entity is on. Flip cards, large digits or bold segment digits, in white or red.",
     "saver_name": "Night clock",
     "saver_example": "14:05 on two flip cards, Fri 9 Oct and 21° under them",
-    "seconds": "Seconds dot",
-    "seconds_hint": "A dot between the cards that blinks every second."
+    "seconds": "Blinking seconds",
+    "seconds_hint": "The dot between the flip cards, or the colon, blinks every second.",
+    "style": "Clock style",
+    "style_hint": "Flip cards, plain large digits, or thick segment digits like an alarm clock's.",
+    "style_flip": "Flip clock",
+    "style_large": "Large digits",
+    "style_bold": "Bold segments",
+    "color": "Color",
+    "color_hint": "Red is softer on the eyes at night.",
+    "color_white": "White",
+    "color_red": "Red"
   }
 }
