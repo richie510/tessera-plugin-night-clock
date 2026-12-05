@@ -1,9 +1,9 @@
 # Night clock: a screensaver step of its own, shown while an entity is on (docs/FIRMWARE_API.md "A screensaver"). The
 # time as large as the glass takes it, in one of three styles (flip cards, large digits, bold segment digits) and in
-# white or red, the date and the outside temperature under it. API 0.29 for Tessera's large clock digits. No pictures,
+# white or red, the date under it. API 0.29 for Tessera's large clock digits. No pictures,
 # no taps, no fonts of its own, and it works on every board, the CYD too. docs/MANIFEST.md, "savers".
 id: night_clock
-version: 0.3.0
+version: 0.3.1
 api: "0.29"
 icon: clock-outline
 maintainer: richie510

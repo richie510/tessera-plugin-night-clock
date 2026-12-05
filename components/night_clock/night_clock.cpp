@@ -9,7 +9,7 @@ namespace esphome::night_clock {
 using tessera::Font;
 namespace ui = tessera::ui;
 
-// The night clock: the time as large as the glass takes it, with the date and the outside temperature under it. Three
+// The night clock: the time as large as the glass takes it, with the date under it. Three
 // styles (the `style` option) and two colours (`color`):
 //
 //   flip  - the hours and the minutes on two flip cards, a seconds dot between them (the clock this plugin began as).
@@ -20,8 +20,8 @@ namespace ui = tessera::ui;
 //
 // A saver is drawn in the dark look on the black glass whatever the screen's own look. The screen moves the whole of it
 // a millimetre every minute (the manifest has no `moves: true`), so it stands still itself. show() makes every part
-// once; on_state() and on_tick() only paint what changed: the colon or dot each second, the digits each minute, the
-// line under them when the day or the temperature changes.
+// once; on_tick() only paints what changed: the colon or dot each second, the digits each minute, the date when the
+// day changes. A step of its own gets no outside temperature (only the clock step's faces do), so none is shown.
 
 enum class Style : uint8_t { FLIP, LARGE, BOLD };
 
@@ -35,6 +35,8 @@ static const uint8_t SEGMENTS[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0
 
 class NightSaver : public tessera::Saver {
  public:
+  explicit NightSaver(const tessera::Plugin *plugin) : plugin_(plugin) {}
+
   void show(const tessera::SaverContext &c) override {
     width_ = c.width;
     height_ = c.height;
@@ -46,28 +48,26 @@ class NightSaver : public tessera::Saver {
     const char *color = c.options["color"] | "white";
     red_ = std::strcmp(color, "red") == 0;
     gap_ = ui::mm(4);
-    row_h_ = ui::line_height(Font::TITLE);
+    // The words beside and under the clock (AM or PM, the date) in one size, picked from the glass's height: the
+    // largest of the screen's text fonts with a line at most 8 % of it (the headline on a Tab5, smaller on a CYD).
+    text_font_ = Font::BODY;
+    for (Font f : {Font::VALUE, Font::HEADLINE, Font::TITLE, Font::BODY_LARGE}) {
+      if (ui::line_height(f) <= height_ * 8 / 100 && ui::covers("Wed, Sep 30 AMP", f)) { text_font_ = f; break; }
+    }
+    row_h_ = ui::line_height(text_font_);
+    // A 12-hour screen writes "12:00 PM": room for AM or PM beside the clock, and the clock centred with it.
+    twelve_ = tessera::clock_text(43200).find(' ') != std::string::npos;
+    suffix_room_ = twelve_ ? ui::text_width("PM", text_font_) + ui::px(10) : 0;
     switch (style_) {
       case Style::FLIP: show_flip(); break;
       case Style::LARGE: show_large(); break;
       case Style::BOLD: show_bold(); break;
     }
-    // AM or PM on a 12-hour screen, small at the foot of the minutes, outside them.
-    suffix_ = ui::label(parent_, Font::BODY, theme::MUTED);
+    // AM or PM on a 12-hour screen, at the foot of the minutes, outside them; the date centred under it all.
+    suffix_ = ui::label(parent_, text_font_, theme::MUTED);
     soft(suffix_);
-    // The line under the clock: the date, and the temperature beside it.
-    date_ = ui::label(parent_, Font::TITLE, theme::INK_SOFT);
-    temperature_ = ui::label(parent_, Font::TITLE, theme::MUTED);
+    date_ = ui::label(parent_, text_font_, theme::INK_SOFT);
     soft(date_);
-    soft(temperature_);
-  }
-
-  // The step's contract: `temperature` ("21°", "" for none) and `items` (the row of entities, not shown here).
-  void on_state(JsonObjectConst data) override {
-    const char *degrees = data["temperature"] | "";
-    if (std::strncmp(degrees, degrees_, sizeof(degrees_)) == 0) return;
-    std::snprintf(degrees_, sizeof(degrees_), "%s", degrees);
-    paint_row();
   }
 
   void on_tick(uint32_t epoch) override {
@@ -129,13 +129,13 @@ class NightSaver : public tessera::Saver {
   void show_flip() {
     pad_ = ui::mm(3);
     // The cards are as large as the glass takes them, the line under them included: the largest digits that fit.
-    const int w = (width_ * 94 / 100 - gap_) / 2 - 2 * pad_;
+    const int w = (width_ * 94 / 100 - gap_ - suffix_room_) / 2 - 2 * pad_;
     const int h = (height_ * 92 / 100) - gap_ - row_h_ - 2 * pad_;
     font_ = largest("88", w, h);
     card_w_ = ui::text_width("88", font_) + 2 * pad_;
     card_h_ = ui::line_height(font_) + 2 * pad_;
     top_ = (height_ - card_h_ - gap_ - row_h_) / 2;
-    left_ = (width_ - 2 * card_w_ - gap_) / 2;
+    left_ = (width_ - 2 * card_w_ - gap_ - suffix_room_) / 2;
     hours_ = flip_card(left_);
     minutes_ = flip_card(left_ + card_w_ + gap_);
     // The seconds dot, in the middle of the gap between the cards.
@@ -175,14 +175,14 @@ class NightSaver : public tessera::Saver {
   void show_large() {
     // "88:88" in the largest digits that fit, the line under it included; the colon is two dots of our own, so it
     // blinks and needs no glyph (DIGITS has none).
-    const int w = width_ * 94 / 100;
+    const int w = width_ * 94 / 100 - suffix_room_;
     const int h = height_ * 92 / 100 - gap_ - row_h_;
     font_ = largest("88:88", w, h);
     const int pair = ui::text_width("88", font_);
     colon_w_ = ui::covers(":", font_) ? ui::text_width(":", font_) : pair / 3;
     const int lh = ui::line_height(font_);
     top_ = (height_ - lh - gap_ - row_h_) / 2;
-    left_ = (width_ - 2 * pair - colon_w_) / 2;
+    left_ = (width_ - 2 * pair - colon_w_ - suffix_room_) / 2;
     hours_ = ui::label(parent_, font_, theme::INK);
     minutes_ = ui::label(parent_, font_, theme::INK);
     for (lv_obj_t *l : {hours_, minutes_}) {
@@ -211,9 +211,8 @@ class NightSaver : public tessera::Saver {
 
   void show_bold() {
     // As tall as the glass takes, the line under it and the room for AM or PM beside it included.
-    const int suffix_room = ui::text_width("PM", Font::BODY) + ui::px(8);
     const int units = 4 * DIGIT_W + 2 * BETWEEN + COLON + LEAN;
-    const int by_w = (width_ * 94 / 100 - suffix_room) * 1000 / units;
+    const int by_w = (width_ * 94 / 100 - suffix_room_) * 1000 / units;
     const int by_h = height_ * 88 / 100 - gap_ - row_h_;
     seg_h_ = by_w < by_h ? by_w : by_h;
     seg_w_ = seg_h_ * DIGIT_W / 1000;
@@ -223,7 +222,7 @@ class NightSaver : public tessera::Saver {
     bar_color_ = red_ ? lv_color_hex(RED) : ui::color(theme::INK);
     const int between = seg_h_ * BETWEEN / 1000, colon = seg_h_ * COLON / 1000;
     const int total = 4 * seg_w_ + 2 * between + colon + lean_;
-    left_ = (width_ - total) / 2;
+    left_ = (width_ - total - suffix_room_) / 2;
     top_ = (height_ - seg_h_ - gap_ - row_h_) / 2;
     const int xs[4] = {left_, left_ + seg_w_ + between, left_ + 2 * seg_w_ + between + colon,
                        left_ + 3 * seg_w_ + 2 * between + colon};
@@ -291,13 +290,18 @@ class NightSaver : public tessera::Saver {
       }
       // The lean: a point moves right by how far it is above the foot.
       for (int i = 0; i < 6; i++) px[i] += (H - py[i]) * lean;
-      for (int i = 1; i < 5; i++) {  // a fan from the first corner
-        const int k[3] = {0, i, i + 1};
-        for (int j = 0; j < 3; j++) {
-          dsc.p[j].x = box.x1 + int(px[k[j]] + 0.5f);
-          dsc.p[j].y = box.y1 + int(py[k[j]] + 0.5f);
+      // Triangles meet along a line their soft edges both only half cover, which shows as a faint seam. So the bar
+      // is laid three times, as fans from three corners: every seam of one fan lies inside a triangle of another,
+      // and the bar is solid.
+      for (int from : {0, 1, 3}) {
+        for (int i = 1; i < 5; i++) {
+          const int k[3] = {from, (from + i) % 6, (from + i + 1) % 6};
+          for (int j = 0; j < 3; j++) {
+            dsc.p[j].x = box.x1 + int(px[k[j]] + 0.5f);
+            dsc.p[j].y = box.y1 + int(py[k[j]] + 0.5f);
+          }
+          lv_draw_triangle(layer, &dsc);
         }
-        lv_draw_triangle(layer, &dsc);
       }
     }
   }
@@ -356,26 +360,50 @@ class NightSaver : public tessera::Saver {
   }
 
   void paint_suffix(const std::string &suffix) {
-    const int sw = ui::text_width(suffix, Font::BODY);
+    // Its baseline on the clock's foot.
+    const lv_font_t *face = ui::font(text_font_);
+    const int lh = ui::line_height(text_font_), base = face ? face->base_line : lh / 5;
+    const int sw = ui::text_width(suffix, text_font_);
     lv_obj_set_width(suffix_, sw > 0 ? sw : 1);
-    lv_obj_set_pos(suffix_, right_ + ui::px(6), foot_ - ui::line_height(Font::BODY));
+    lv_obj_set_pos(suffix_, right_ + ui::px(8), foot_ - (lh - base));
     ui::set_text(suffix_, suffix);
   }
 
-  // The date and the temperature, side by side in the middle under the clock.
+  // The date as "Sat, Dec 5" (in English; the order and the names are the translation's, part "screen"), or the
+  // screen's own date where the plugin has no words for it.
+  std::string date_words(uint32_t epoch) const {
+    const char *pattern = plugin_ ? plugin_->text("date") : "";
+    const char *days = plugin_ ? plugin_->text("days") : "";
+    const char *months = plugin_ ? plugin_->text("months") : "";
+    if (!*pattern || !*days || !*months) return tessera::date_text(epoch);
+    const tessera::LocalTime now = tessera::local_time(epoch);
+    std::string text = tessera::fill(pattern, "weekday", word(days, now.weekday - 1));
+    text = tessera::fill(text.c_str(), "month", word(months, now.month - 1));
+    return tessera::fill(text.c_str(), "day", std::to_string(now.day));
+  }
+
+  // The n-th word (from 0) of a list of words split by spaces.
+  static std::string word(const char *list, int n) {
+    std::string all = list;
+    size_t start = 0;
+    for (int i = 0; i < n; i++) {
+      start = all.find(' ', start);
+      if (start == std::string::npos) return "";
+      start++;
+    }
+    const size_t end = all.find(' ', start);
+    return all.substr(start, end == std::string::npos ? std::string::npos : end - start);
+  }
+
+  // The date, centred under the clock and its AM or PM.
   void paint_row() {
     const uint32_t epoch = tessera::epoch();
-    const std::string date = epoch ? tessera::date_text(epoch) : "";
-    const std::string degrees = degrees_;
-    const int dw = ui::text_width(date, Font::TITLE), tw = degrees.empty() ? 0 : ui::text_width(degrees, Font::TITLE);
-    const int between = tw && dw ? ui::mm(3) : 0;
-    const int x = (width_ - dw - between - tw) / 2;
+    const std::string date = epoch ? date_words(epoch) : "";
+    const int dw = ui::text_width(date, text_font_);
+    const int x = left_ + (right_ - left_ + suffix_room_ - dw) / 2;
     ui::set_text(date_, date);
     lv_obj_set_width(date_, dw > 0 ? dw : 1);
     lv_obj_set_pos(date_, x, row_y_);
-    ui::set_text(temperature_, degrees);
-    lv_obj_set_width(temperature_, tw > 0 ? tw : 1);
-    lv_obj_set_pos(temperature_, x + dw + between, row_y_);
   }
 
   Style style_ = Style::FLIP;
@@ -387,8 +415,11 @@ class NightSaver : public tessera::Saver {
   int seg_w_ = 0, seg_h_ = 0, seg_t_ = 0, lean_ = 0;
   uint32_t minute_ = 0;
   int day_ = 0;
-  char degrees_[16] = "";
-  lv_obj_t *hours_{}, *minutes_{}, *suffix_{}, *date_{}, *temperature_{};
+  const tessera::Plugin *plugin_;
+  Font text_font_ = Font::BODY;
+  bool twelve_ = false;
+  int suffix_room_ = 0;
+  lv_obj_t *hours_{}, *minutes_{}, *suffix_{}, *date_{};
   lv_obj_t *dots_[2]{};
   lv_obj_t *digits_[4]{};
   uint8_t masks_[4]{};
@@ -397,7 +428,7 @@ class NightSaver : public tessera::Saver {
 
 void NightClock::setup() {
   // The id is the saver's id in the manifest, and its step must be the manifest's (own).
-  add_saver("night", tessera::SaverStep::OWN, []() { return new NightSaver(); });
+  add_saver("night", tessera::SaverStep::OWN, [this]() { return new NightSaver(this); });
 }
 
 }  // namespace esphome::night_clock
