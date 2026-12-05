@@ -1,9 +1,10 @@
-# Night clock (from Flip clock): a screensaver step of its own, shown while an entity is on. Was a face of the clock (plugin API 0.14, docs/FIRMWARE_API.md "A screensaver"). The hours and
-# the minutes as two flip cards in the screen's largest digits, the date and the outside temperature under them. The
-# smallest screensaver: no pictures, no taps, and it works on every board, the CYD too. docs/MANIFEST.md, "savers".
+# Night clock: a screensaver step of its own, shown while an entity is on (docs/FIRMWARE_API.md "A screensaver"). The
+# time as large as the glass takes it, in one of three styles (flip cards, large digits, bold segment digits) and in
+# white or red, the date and the outside temperature under it. API 0.29 for Tessera's large clock digits. No pictures,
+# no taps, no fonts of its own, and it works on every board, the CYD too. docs/MANIFEST.md, "savers".
 id: night_clock
-version: 0.1.0
-api: "0.14"
+version: 0.2.0
+api: "0.29"
 icon: clock-outline
 maintainer: richie510
 license: MIT
@@ -25,4 +26,16 @@ savers:
     when: { state: ["on"] }
     example: saver_example
     options:
+      - id: style
+        kind: choice
+        label: style
+        hint: style_hint
+        default: flip
+        choices: [{ value: flip, label: style_flip }, { value: large, label: style_large }, { value: bold, label: style_bold }]
+      - id: color
+        kind: choice
+        label: color
+        hint: color_hint
+        default: white
+        choices: [{ value: white, label: color_white }, { value: red, label: color_red }]
       - { id: seconds, kind: toggle, label: seconds, hint: seconds_hint, default: true }
