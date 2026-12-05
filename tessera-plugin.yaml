@@ -3,7 +3,7 @@
 # white or red, the date and the outside temperature under it. API 0.29 for Tessera's large clock digits. No pictures,
 # no taps, no fonts of its own, and it works on every board, the CYD too. docs/MANIFEST.md, "savers".
 id: night_clock
-version: 0.2.0
+version: 0.3.0
 api: "0.29"
 icon: clock-outline
 maintainer: richie510

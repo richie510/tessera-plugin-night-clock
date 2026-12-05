@@ -6,8 +6,8 @@ screensaver's order shows.
 
 Options on the Screensaver card:
 
-- **Clock style**: Flip clock (two flip cards), Large digits (plain digits with a blinking colon), or Bold segments
-  (thick segment digits like an alarm clock's).
+- **Clock style**: Flip clock (two flip cards), Large digits (plain digits with a blinking colon), or Segment display
+  (classic seven-segment digits like an alarm clock's).
 - **Color**: White, or Red, which is softer on the eyes at night.
 - **Blinking seconds**: the dot or the colon blinks every second.
 

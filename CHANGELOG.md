@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- The Bold segments style is now Segment display, with classic seven-segment digits: thin bars with pointed ends, the same small gap at every joint,
+  a slight forward lean, and round colon dots.
+
 ## 0.2.0
 
 - A Clock style option: Flip clock (the old look, now much larger), Large digits, or Bold segments (thick segment digits
