@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Bold segments: the same small gap at every joint, so no segments touch; slightly wider digits.
+
 ## 0.2.0
 
 - A Clock style option: Flip clock (the old look, now much larger), Large digits, or Bold segments (thick segment digits

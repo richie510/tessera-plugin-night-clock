@@ -205,14 +205,14 @@ class NightSaver : public tessera::Saver {
   // ---- Bold ------------------------------------------------------------------------------------------------------
 
   void show_bold() {
-    // Four digits and a colon; a digit is 0.56 of its height wide, its segments 0.15 of its height thick, the space
+    // Four digits and a colon; a digit is 0.6 of its height wide, its segments 0.15 of its height thick, the space
     // between two digits 0.12 and the colon's column 0.32 of it. Made as tall as the glass takes, the line under it
     // and the room for AM or PM beside it included.
     const int suffix_room = ui::text_width("PM", Font::BODY) + ui::px(8);
-    const int by_w = (width_ * 94 / 100 - suffix_room) * 100 / (4 * 56 + 2 * 12 + 32);
+    const int by_w = (width_ * 94 / 100 - suffix_room) * 100 / (4 * 60 + 2 * 12 + 32);
     const int by_h = height_ * 88 / 100 - gap_ - row_h_;
     seg_h_ = by_w < by_h ? by_w : by_h;
-    seg_w_ = seg_h_ * 56 / 100;
+    seg_w_ = seg_h_ * 60 / 100;
     seg_t_ = seg_h_ * 15 / 100 > 2 ? seg_h_ * 15 / 100 : 2;
     const int between = seg_h_ * 12 / 100, colon = seg_h_ * 32 / 100;
     const int total = 4 * seg_w_ + 2 * between + colon;
@@ -227,12 +227,14 @@ class NightSaver : public tessera::Saver {
     row_y_ = top_ + seg_h_ + gap_;
   }
 
-  // A digit's seven segments: rounded bars with a small gap where they meet. The middle one is half way down.
+  // A digit's seven segments: rounded bars with the same small gap at every joint. The level bars sit between the
+  // two upright columns, never over them; an upright bar runs from the middle of one level bar to the middle of the
+  // next, a gap short at each end, so the two on a side never touch either.
   void make_digit(int d, int x, int y) {
-    const int t = seg_t_, g = t / 8 > 1 ? t / 8 : 1, half = (seg_h_ - t) / 2;
-    const int hx = x + t / 2 + g, hw = seg_w_ - t - 2 * g;  // a level bar
-    const int vh = half - 2 * g;                              // an upright bar
-    const int top_v = y + t / 2 + g, low_v = y + half + t / 2 + g;
+    const int t = seg_t_, g = t / 6 > 2 ? t / 6 : 2, half = (seg_h_ - t) / 2;
+    const int hx = x + t + g, hw = seg_w_ - 2 * t - 2 * g;  // a level bar
+    const int vh = half - g;                                 // an upright bar
+    const int top_v = y + t / 2 + g / 2, low_v = y + half + t / 2 + g / 2;
     const int boxes[7][4] = {
         {hx, y, hw, t},                    // a, the top
         {x + seg_w_ - t, top_v, t, vh},    // b, the top right
@@ -244,7 +246,7 @@ class NightSaver : public tessera::Saver {
     };
     for (int s = 0; s < 7; s++) {
       lv_obj_t *bar = fill(parent_, theme::INK);
-      lv_obj_set_style_radius(bar, t / 2, 0);
+      lv_obj_set_style_radius(bar, t / 3, 0);
       lv_obj_set_pos(bar, boxes[s][0], boxes[s][1]);
       lv_obj_set_size(bar, boxes[s][2], boxes[s][3]);
       lv_obj_add_flag(bar, LV_OBJ_FLAG_HIDDEN);
