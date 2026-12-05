@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+
+- Segment display: solid bars, without the faint seams where the triangles they are drawn from met.
+- AM/PM and the date are larger, in one size picked from the screen's height (the headline size on a Tab5), in every
+  style. The clock and AM/PM are centred together, the date centred under them.
+- The date reads "Sat, Dec 5" in English ("za 5 dec" in Dutch).
+- The outside temperature is gone: a step of its own never received it, so it never showed.
+
 ## 0.3.0
 
 - The Bold segments style is now Segment display, with classic seven-segment digits: thin bars with pointed ends, the same small gap at every joint,

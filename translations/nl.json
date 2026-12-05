@@ -2,12 +2,16 @@
   "_meta": {
     "name": "Nederlands"
   },
-  "screen": {},
+  "screen": {
+    "date": "{weekday} {day} {month}",
+    "days": "zo ma di wo do vr za",
+    "months": "jan feb mrt apr mei jun jul aug sep okt nov dec"
+  },
   "app": {
     "name": "Nachtklok",
-    "summary": "Een eigen stap van de schermbeveiliging: een grote klok met de datum, zolang een gekozen entiteit aan staat. Klapkaarten, grote cijfers of vette segmentcijfers, in wit of rood.",
+    "summary": "Een eigen stap van de schermbeveiliging: een grote klok met de datum, zolang een gekozen entiteit aan staat. Klapkaarten, grote cijfers of een klassiek segmentdisplay, in wit of rood.",
     "saver_name": "Nachtklok",
-    "saver_example": "14:05 op twee klapkaarten, met vr 9 okt en 21° eronder",
+    "saver_example": "21:42 in grote rode segmentcijfers, met za 5 dec eronder",
     "seconds": "Knipperende seconden",
     "seconds_hint": "De punt tussen de klapkaarten, of de dubbele punt, knippert elke seconde.",
     "style": "Klokstijl",

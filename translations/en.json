@@ -2,12 +2,16 @@
   "_meta": {
     "name": "English"
   },
-  "screen": {},
+  "screen": {
+    "date": "{weekday}, {month} {day}",
+    "days": "Sun Mon Tue Wed Thu Fri Sat",
+    "months": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
+  },
   "app": {
     "name": "Night clock",
-    "summary": "A screensaver step of its own: a large clock with the date, shown while a chosen entity is on. Flip cards, large digits or bold segment digits, in white or red.",
+    "summary": "A screensaver step of its own: a large clock with the date, shown while a chosen entity is on. Flip cards, large digits or a classic segment display, in white or red.",
     "saver_name": "Night clock",
-    "saver_example": "14:05 on two flip cards, Fri 9 Oct and 21° under them",
+    "saver_example": "9:42 PM in large red segment digits, Sat, Dec 5 under it",
     "seconds": "Blinking seconds",
     "seconds_hint": "The dot between the flip cards, or the colon, blinks every second.",
     "style": "Clock style",

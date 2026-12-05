@@ -1,6 +1,6 @@
 # Night clock
 
-A Tessera screensaver step of its own: a large clock with the date and the outside temperature, shown while the entity
+A Tessera screensaver step of its own: a large clock with the date, shown while the entity
 you pick for it is on (an input_boolean, a switch or a binary_sensor). When that entity is off, the next step of the
 screensaver's order shows.
 
