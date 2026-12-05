@@ -1,8 +1,9 @@
 # Changelog
 
-## 0.2.1
+## 0.3.0
 
-- Bold segments: the same small gap at every joint, so no segments touch; slightly wider digits.
+- The Bold segments style is now Segment display, with classic seven-segment digits: thin bars with pointed ends, the same small gap at every joint,
+  a slight forward lean, and round colon dots.
 
 ## 0.2.0
 

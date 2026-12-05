@@ -14,7 +14,7 @@ namespace ui = tessera::ui;
 //
 //   flip  - the hours and the minutes on two flip cards, a seconds dot between them (the clock this plugin began as).
 //   large - plain digits with a blinking colon, in the largest of Tessera's digit fonts that fits.
-//   bold  - thick segment digits, as an alarm clock's: drawn with blocks, so they take any size and no font at all.
+//   bold  - classic seven-segment digits, as an alarm clock's: drawn as shapes, so they take any size and no font.
 //
 // White is Tessera's own dark look; red is a deep red for every part, softer on the eyes at night.
 //
@@ -204,67 +204,110 @@ class NightSaver : public tessera::Saver {
 
   // ---- Bold ------------------------------------------------------------------------------------------------------
 
+  // A classic seven-segment display: thin bars with pointed ends, the same small gap at every joint, the whole
+  // leaning forward a little. Sizes in thousandths of a digit's height: a digit 550 wide, a bar 110 thick, 140
+  // between two digits and 210 for the colon's column, the lean 80 over the full height.
+  static constexpr int DIGIT_W = 550, BAR_T = 110, BETWEEN = 140, COLON = 210, LEAN = 80;
+
   void show_bold() {
-    // Four digits and a colon; a digit is 0.6 of its height wide, its segments 0.15 of its height thick, the space
-    // between two digits 0.12 and the colon's column 0.32 of it. Made as tall as the glass takes, the line under it
-    // and the room for AM or PM beside it included.
+    // As tall as the glass takes, the line under it and the room for AM or PM beside it included.
     const int suffix_room = ui::text_width("PM", Font::BODY) + ui::px(8);
-    const int by_w = (width_ * 94 / 100 - suffix_room) * 100 / (4 * 60 + 2 * 12 + 32);
+    const int units = 4 * DIGIT_W + 2 * BETWEEN + COLON + LEAN;
+    const int by_w = (width_ * 94 / 100 - suffix_room) * 1000 / units;
     const int by_h = height_ * 88 / 100 - gap_ - row_h_;
     seg_h_ = by_w < by_h ? by_w : by_h;
-    seg_w_ = seg_h_ * 60 / 100;
-    seg_t_ = seg_h_ * 15 / 100 > 2 ? seg_h_ * 15 / 100 : 2;
-    const int between = seg_h_ * 12 / 100, colon = seg_h_ * 32 / 100;
-    const int total = 4 * seg_w_ + 2 * between + colon;
+    seg_w_ = seg_h_ * DIGIT_W / 1000;
+    seg_t_ = seg_h_ * BAR_T / 1000 > 3 ? seg_h_ * BAR_T / 1000 : 3;
+    lean_ = seg_h_ * LEAN / 1000;
+    // The colour now, in the saver's dark look: LVGL paints the bars later, outside any call of the saver.
+    bar_color_ = red_ ? lv_color_hex(RED) : ui::color(theme::INK);
+    const int between = seg_h_ * BETWEEN / 1000, colon = seg_h_ * COLON / 1000;
+    const int total = 4 * seg_w_ + 2 * between + colon + lean_;
     left_ = (width_ - total) / 2;
     top_ = (height_ - seg_h_ - gap_ - row_h_) / 2;
     const int xs[4] = {left_, left_ + seg_w_ + between, left_ + 2 * seg_w_ + between + colon,
                        left_ + 3 * seg_w_ + 2 * between + colon};
-    for (int d = 0; d < 4; d++) make_digit(d, xs[d], top_);
-    colon_dots(left_ + 2 * seg_w_ + between + (colon - seg_t_) / 2, top_, seg_h_, seg_t_, false);
+    for (int d = 0; d < 4; d++) {
+      // One drawing area per digit, as wide as the digit and its lean; it paints its lit bars itself (draw_digit).
+      lv_obj_t *area = lv_obj_create(parent_);
+      lv_obj_remove_style_all(area);
+      lv_obj_remove_flag(area, LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_remove_flag(area, LV_OBJ_FLAG_SCROLLABLE);
+      lv_obj_set_pos(area, xs[d], top_);
+      lv_obj_set_size(area, seg_w_ + lean_ + 1, seg_h_);
+      lv_obj_add_event_cb(area, draw_digit, LV_EVENT_DRAW_MAIN, this);
+      digits_[d] = area;
+    }
+    // The colon: round dots as thick as a bar, a third and two thirds down, leaning with the digits.
+    const int cx = left_ + 2 * seg_w_ + between + (colon - seg_t_) / 2;
+    colon_dots(cx, top_, seg_h_, seg_t_, true);
+    lv_obj_set_x(dots_[0], cx + lean_ * 7 / 10);  // the upper dot is 0.7 of the height above the foot
+    lv_obj_set_x(dots_[1], cx + lean_ * 3 / 10);
     right_ = left_ + total;
     foot_ = top_ + seg_h_;
     row_y_ = top_ + seg_h_ + gap_;
   }
 
-  // A digit's seven segments: rounded bars with the same small gap at every joint. The level bars sit between the
-  // two upright columns, never over them; an upright bar runs from the middle of one level bar to the middle of the
-  // next, a gap short at each end, so the two on a side never touch either.
-  void make_digit(int d, int x, int y) {
-    const int t = seg_t_, g = t / 6 > 2 ? t / 6 : 2, half = (seg_h_ - t) / 2;
-    const int hx = x + t + g, hw = seg_w_ - 2 * t - 2 * g;  // a level bar
-    const int vh = half - g;                                 // an upright bar
-    const int top_v = y + t / 2 + g / 2, low_v = y + half + t / 2 + g / 2;
-    const int boxes[7][4] = {
-        {hx, y, hw, t},                    // a, the top
-        {x + seg_w_ - t, top_v, t, vh},    // b, the top right
-        {x + seg_w_ - t, low_v, t, vh},    // c, the bottom right
-        {hx, y + 2 * half, hw, t},         // d, the bottom
-        {x, low_v, t, vh},                 // e, the bottom left
-        {x, top_v, t, vh},                 // f, the top left
-        {hx, y + half, hw, t},             // g, the middle
+  // Paints a digit's lit bars, each a six-cornered bar with pointed ends, as four triangles.
+  static void draw_digit(lv_event_t *e) {
+    auto *self = static_cast<NightSaver *>(lv_event_get_user_data(e));
+    auto *area = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+    int d = 0;
+    while (d < 4 && self->digits_[d] != area) d++;
+    if (d == 4 || !self->masks_[d]) return;
+    lv_area_t box;
+    lv_obj_get_coords(area, &box);
+    lv_layer_t *layer = lv_event_get_layer(e);
+    const float H = self->seg_h_, t = self->seg_t_, h = t / 2, lean = float(self->lean_) / H;
+    const float g = t / 5 > 2 ? t / 5 : 2;
+    const float L = h, R = self->seg_w_ - h, T = h, M = H / 2, B = H - h;
+    // Each bar from one joint to the next, a gap short at each end: level bars along y, upright along x.
+    struct Bar { bool level; float from, to, at; };
+    const Bar bars[7] = {
+        {true, L + g, R - g, T},   // a, the top
+        {false, T + g, M - g, R},  // b, the top right
+        {false, M + g, B - g, R},  // c, the bottom right
+        {true, L + g, R - g, B},   // d, the bottom
+        {false, M + g, B - g, L},  // e, the bottom left
+        {false, T + g, M - g, L},  // f, the top left
+        {true, L + g, R - g, M},   // g, the middle
     };
+    lv_draw_triangle_dsc_t dsc;
+    lv_draw_triangle_dsc_init(&dsc);
+    dsc.color = self->bar_color_;
+    dsc.opa = LV_OPA_COVER;
     for (int s = 0; s < 7; s++) {
-      lv_obj_t *bar = fill(parent_, theme::INK);
-      lv_obj_set_style_radius(bar, t / 3, 0);
-      lv_obj_set_pos(bar, boxes[s][0], boxes[s][1]);
-      lv_obj_set_size(bar, boxes[s][2], boxes[s][3]);
-      lv_obj_add_flag(bar, LV_OBJ_FLAG_HIDDEN);
-      segments_[d][s] = bar;
+      if (!(self->masks_[d] & (1 << s))) continue;
+      const Bar &bar = bars[s];
+      float px[6], py[6];
+      if (bar.level) {
+        const float xs[6] = {bar.from, bar.from + h, bar.to - h, bar.to, bar.to - h, bar.from + h};
+        const float ys[6] = {bar.at, bar.at - h, bar.at - h, bar.at, bar.at + h, bar.at + h};
+        for (int i = 0; i < 6; i++) { px[i] = xs[i]; py[i] = ys[i]; }
+      } else {
+        const float xs[6] = {bar.at, bar.at + h, bar.at + h, bar.at, bar.at - h, bar.at - h};
+        const float ys[6] = {bar.from, bar.from + h, bar.to - h, bar.to, bar.to - h, bar.from + h};
+        for (int i = 0; i < 6; i++) { px[i] = xs[i]; py[i] = ys[i]; }
+      }
+      // The lean: a point moves right by how far it is above the foot.
+      for (int i = 0; i < 6; i++) px[i] += (H - py[i]) * lean;
+      for (int i = 1; i < 5; i++) {  // a fan from the first corner
+        const int k[3] = {0, i, i + 1};
+        for (int j = 0; j < 3; j++) {
+          dsc.p[j].x = box.x1 + int(px[k[j]] + 0.5f);
+          dsc.p[j].y = box.y1 + int(py[k[j]] + 0.5f);
+        }
+        lv_draw_triangle(layer, &dsc);
+      }
     }
   }
 
-  // Show `n` (0 to 9; -1 blank, 10 a dash) on digit `d`: only the segments that change are touched.
+  // Show `n` (0 to 9; -1 blank, 10 a dash) on digit `d`: its area is drawn again only when the digit changed.
   void set_digit(int d, int n) {
     const uint8_t mask = n < 0 ? 0 : n > 9 ? 0x40 : SEGMENTS[n];
-    for (int s = 0; s < 7; s++) {
-      lv_obj_t *bar = segments_[d][s];
-      const bool on = mask & (1 << s);
-      if (on == lv_obj_has_flag(bar, LV_OBJ_FLAG_HIDDEN)) {
-        if (on) lv_obj_remove_flag(bar, LV_OBJ_FLAG_HIDDEN);
-        else lv_obj_add_flag(bar, LV_OBJ_FLAG_HIDDEN);
-      }
-    }
+    if (mask == masks_[d]) return;
+    masks_[d] = mask;
+    lv_obj_invalidate(digits_[d]);
   }
 
   static int digit_of(const std::string &text, size_t i) {
@@ -341,13 +384,15 @@ class NightSaver : public tessera::Saver {
   lv_obj_t *parent_{};
   int width_ = 0, height_ = 0, gap_ = 0, row_h_ = 0, pad_ = 0, card_w_ = 0, card_h_ = 0, colon_w_ = 0;
   int top_ = 0, left_ = 0, right_ = 0, foot_ = 0, row_y_ = 0;
-  int seg_w_ = 0, seg_h_ = 0, seg_t_ = 0;
+  int seg_w_ = 0, seg_h_ = 0, seg_t_ = 0, lean_ = 0;
   uint32_t minute_ = 0;
   int day_ = 0;
   char degrees_[16] = "";
   lv_obj_t *hours_{}, *minutes_{}, *suffix_{}, *date_{}, *temperature_{};
   lv_obj_t *dots_[2]{};
-  lv_obj_t *segments_[4][7]{};
+  lv_obj_t *digits_[4]{};
+  uint8_t masks_[4]{};
+  lv_color_t bar_color_{};
 };
 
 void NightClock::setup() {
